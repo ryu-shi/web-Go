@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>囲碁ゲーム</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="top-page" class="page">
+        <h1>囲碁ゲーム</h1>
+        <div class="menu">
+            <button id="new-game-btn">対局開始</button>
+            <button id="load-sgf-btn">棋譜読み込み</button> <input type="file" id="sgf-file-input" class="hidden" accept=".sgf">
+            <button id="study-btn">手筋・格言集</button>
+        </div>
+    </div>
+
+    <div id="game-setup-modal" class="modal-bg hidden">
+        <div class="modal-content">
+            <div class="setting-item">
+                <h2>対局設定</h2>
+                <label>対戦モード:</label>
+                <div>
+                    <input type="radio" id="mode-pvp" name="game-mode" value="pvp" >
+                    <label for="mode-pvp">人と対戦</label><br>
+                    <input type="radio" id="mode-pvc" name="game-mode" value="pvc" checked>
+                    <label for="mode-pvc-white">CPU対戦</label>
+                </div>
+                <div>
+                    <label for="board-size-select">盤のサイズ:</label>
+                    <select id="board-size-select">
+                        <option value="19">19路盤</option>
+                        <option value="13">13路盤</option>
+                        <option value="9">9路盤</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="matta-checkbox">待った:</label>
+                    <input type="checkbox" id="matta-checkbox">
+                </div>
+                <button id="start-game-btn">この条件で開始</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-page" class="page hidden">
+        <div class="game-container">
+            <div class="board_area">
+                <canvas id="go-board"></canvas>
+                <div id="review-panel" class="hidden">
+                    <input type="range" id="kifu-slider" min="0" value="0" style="width: 100%;">
+                    <button id="play-again-btn">もう一度対戦</button>
+                </div>
+            </div>
+
+            <div class="controls">
+                <h3>対局情報</h3>
+                <div id="game-info">
+                    <p id="notification-area" class="notification"></p>
+                    <p>手番: <span id="current-player-display">黒</span></p>
+                    <div id="captures-display">
+                        <p>アゲハマ:黒: <span id="black-captures">0</span>個 / 白: <span id="white-captures">0</span>個</p>
+                    </div>
+                </div>
+                <div id="scoring-panel" class="hidden">
+                    <h3>対局終了</h3>
+                    <b>死石を選択してください</b>
+                    <button id="calculate-score-btn">結果判定</button>
+                </div>
+                <div id="score-result" class="hidden">
+                    <h3>結果</h3>
+                    <div id="score-display"></div>
+                </div>
+                <h3>操作</h3>
+                <div class="control-buttons">
+                    <button id="resign-btn">投了</button>
+                    <button id="save-sgf-btn" class="hidden">棋譜を保存</button>
+                    <button id="pass-btn">パス</button>
+                    <button id="undo-btn">一手戻る</button>
+                    <button id="redo-btn">一手進む</button>
+                    <button id="back-to-top-btn">トップへ戻る</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="study-page" class="page hidden">
+        <h1>手筋・格言集</h1>
+        <p>（コンテンツは準備中です）</p>
+        <button id="study-back-btn">トップへ戻る</button>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
