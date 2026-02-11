@@ -1,4 +1,4 @@
-import { boardSize, boardState, deadStoneState } from './game.js';
+import { boardSize, boardState, deadStoneState, kifu, currentMoveIndex } from './game.js';
 
 const canvas = document.getElementById('go-board');
 const ctx = canvas.getContext('2d');
@@ -11,8 +11,60 @@ export function drawBoard() {
     ctx.fillStyle = '#dcb35c';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     drawGrid();
+    drawCoordinates(); // 座標を描画
     drawStarPoints();
     drawStones();
+    drawLastMoveMarker(); // 最終手マーカーを描画
+}
+
+function drawCoordinates() {
+    ctx.fillStyle = '#000000';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const chars = 'ABCDEFGHJKLMNOPQRST'.split(''); // Iを除く
+
+    // 上下 (A, B, C...)
+    for (let i = 0; i < boardSize; i++) {
+        const char = chars[i];
+        if (!char) break;
+        const x = PADDING + i * CELL_SIZE;
+        ctx.fillText(char, x, PADDING / 2); // 上
+        ctx.fillText(char, x, canvas.height - PADDING / 2); // 下
+    }
+
+    // 左右 (1, 2, 3...)
+    for (let i = 0; i < boardSize; i++) {
+        const num = 1 + i;
+        const y = PADDING + i * CELL_SIZE;
+        ctx.fillText(num, PADDING / 2, y); // 左
+        ctx.fillText(num, canvas.width - PADDING / 2, y); // 右
+    }
+}
+
+function drawLastMoveMarker() {
+    if (currentMoveIndex < 0 || currentMoveIndex >= kifu.length) return;
+
+    const lastMove = kifu[currentMoveIndex];
+    if (lastMove.pass) return;
+
+    const x = lastMove.x;
+    const y = lastMove.y;
+    const canvasX = PADDING + x * CELL_SIZE;
+    const canvasY = PADDING + y * CELL_SIZE;
+
+    ctx.beginPath();
+    ctx.arc(canvasX, canvasY, CELL_SIZE / 4, 0, 2 * Math.PI);
+
+    // 直前の手が黒なら、マーカーは白。白なら赤（または黒）。
+    ctx.fillStyle = (lastMove.color === 1) ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.8)';
+    ctx.fill();
+
+    // 枠線を付ける
+    ctx.strokeStyle = (lastMove.color === 1) ? '#000' : '#fff';
+    ctx.lineWidth = 1;
+    ctx.stroke();
 }
 
 function drawGrid() {

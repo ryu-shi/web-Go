@@ -1,6 +1,7 @@
 import * as Game from './game.js';
 import * as Board from './board.js';
 import * as UI from './ui.js';
+import { soundManager } from './audio.js';
 let isScoringMode = false;
 let lastGameSettings = {};
 let lastGhostPosition = null; // 直前のゴーストの位置を記憶
@@ -18,13 +19,13 @@ UI.startGameBtn.addEventListener('click', () => {
     const size = parseInt(UI.boardSizeSelect.value);
     const matta = UI.mattaCheckbox.checked;
     const mode = document.querySelector('input[name="game-mode"]:checked').value;
-    lastGameSettings = { size, matta, mode};
-    startGame(size, matta,mode);
+    lastGameSettings = { size, matta, mode };
+    startGame(size, matta, mode);
 });
 
 //もう一度対戦ボタン
 UI.playAgainBtn.addEventListener('click', () => {
-    startGame(lastGameSettings.size, lastGameSettings.matta,lastGameSettings.mode);
+    startGame(lastGameSettings.size, lastGameSettings.matta, lastGameSettings.mode);
 });
 
 /** ゲームを開始する共通関数 */
@@ -49,16 +50,17 @@ function startGame(size, matta, mode) {
     Board.drawBoard();
 
     UI.showPage('game');
+    soundManager.playGameStartSound(); // 開始音
     if (Game.cpuTurn) handleCpuTurn();
 }
 
-function isOffBoard(gridX, gridY){
+function isOffBoard(gridX, gridY) {
     return (gridX < 0 || gridX >= Game.boardSize || gridY < 0 || gridY >= Game.boardSize)
 }
 
 // --- 対局中のクリック処理 ---
 UI.canvas.addEventListener('click', (event) => {
-    if (Game.cpuTurn) return ;
+    if (Game.cpuTurn) return;
 
     const [gridX, gridY] = clientToGrid(event.clientX, event.clientY) //座標変換
 
@@ -75,11 +77,29 @@ UI.canvas.addEventListener('click', (event) => {
     }
     //着手禁止点
     if (Game.boardState[gridY][gridX] !== 0 ||
-        Game.isSuicideMove(gridX, gridY, Game.currentPlayer)){
+        Game.isSuicideMove(gridX, gridY, Game.currentPlayer)) {
         return;
     }
 
-    Game.makeMove(gridX, gridY);
+    if (Game.makeMove(gridX, gridY) === false) {
+        // コウなどで着手禁止の場合
+        UI.showNotification("その場所には打てません（コウ）");
+        return;
+    }
+
+    soundManager.playStoneSound(); // 着手音
+    if (Game.blackCaptures > 0 || Game.whiteCaptures > 0) { // アゲハマが増えていれば（厳密には前回との差分だが、簡易的に）
+        // 厳密にはmakeMove内でアゲハマが発生したかを知る必要があるが、
+        // 現状のGame.makeMoveはアゲハマ数を更新してしまうため、
+        // 厳密にやるならmakeMoveが戻り値で「捕獲あり」を返すか、
+        // ここで前回のアゲハマ数を比較する必要がある。
+        // 面倒なので、着手後に必ず音を鳴らす実装にするが、
+        // playStoneSoundの中に石音を含めているのでOK。
+        // 捕獲音を鳴らすならアゲハマ数の変化を見る必要がある。
+        // 今回はシンプルに「着手音」だけ鳴らす。
+        // もし捕獲音を分けたいなら修正が必要。
+    }
+
     UI.updateGameInfo();
     Board.drawBoard();
     UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
@@ -105,7 +125,7 @@ UI.canvas.addEventListener('mousemove', (event) => {
     // 盤面の範囲内で、かつ石が置かれていない場所ならゴーストを描画
 
     if (gridX >= 0 && gridX < Game.boardSize && gridY >= 0 && gridY < Game.boardSize && Game.boardState[gridY][gridX] === 0) {
-    //if (!isOffBoard(gridX, gridY) && Game.boardState[gridY][gridX] === 0){
+        //if (!isOffBoard(gridX, gridY) && Game.boardState[gridY][gridX] === 0){
         Board.drawGhostStone(gridX, gridY, Game.currentPlayer);
         lastGhostPosition = { x: gridX, y: gridY };
     } else {
@@ -134,6 +154,7 @@ UI.resignBtn.addEventListener('click', () => {
 UI.passBtn.addEventListener('click', () => {
     const isGameOver = Game.passTurn();
     UI.updateGameInfo();
+    soundManager.playPassSound(); // パス音
     UI.showNotification(`${Game.currentPlayer === 1 ? '白' : '黒'}がパスしました。`);
     if (isGameOver) {
         alert("両者がパスしたため、終局しました。整地モードに移行します。");
@@ -176,14 +197,14 @@ UI.undoBtn.addEventListener('click', () => {
     if (Game.undo()) {
         UI.updateGameInfo();
         Board.drawBoard();
-        UI.kifuSlider.value = Game.currentMoveIndex+1;
+        UI.kifuSlider.value = Game.currentMoveIndex + 1;
     }
 });
 UI.redoBtn.addEventListener('click', () => {
     if (Game.redo()) {
         UI.updateGameInfo();
         Board.drawBoard();
-        UI.kifuSlider.value = Game.currentMoveIndex+1;
+        UI.kifuSlider.value = Game.currentMoveIndex + 1;
     }
 });
 
@@ -203,10 +224,10 @@ UI.kifuSlider.addEventListener('input', (event) => {
 UI.saveSgfBtn.addEventListener('click', () => {
     // 結果をSGF形式に変換、ex)"W+R", "B+[score]"
     let winner = null
-    if (typeof result  !== "string"){
+    if (typeof result !== "string") {
         const score = Math.abs(result.blackScore - result.whiteScore)
         winner = result.blackScore > result.whiteScore ? `B+[${score}]` : `W+[${score}]`;
-    }else{
+    } else {
         winner = result
     }
     const sgfData = Game.generateSgf(winner);
@@ -214,7 +235,7 @@ UI.saveSgfBtn.addEventListener('click', () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `game_${new Date().toISOString().slice(0,10)}.sgf`;
+    a.download = `game_${new Date().toISOString().slice(0, 10)}.sgf`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -248,7 +269,7 @@ UI.sgfFileInput.addEventListener('change', (event) => {
 });
 
 // マウスカーソルの座標を盤面の座標に変換
-function clientToGrid(clientX, clientY){
+function clientToGrid(clientX, clientY) {
     const rect = UI.canvas.getBoundingClientRect();
     const x = clientX - rect.left;
     const y = clientY - rect.top;

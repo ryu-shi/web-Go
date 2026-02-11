@@ -4,7 +4,7 @@ export let mattaEnabled;
 export let blackCaptures, whiteCaptures;
 export let gameMode, cpuTurn;
 
-export function initializeGameState(size,matta=true,mode="pvp") {
+export function initializeGameState(size, matta = true, mode = "pvp") {
     boardSize = size;
     mattaEnabled = matta
 
@@ -18,13 +18,18 @@ export function initializeGameState(size,matta=true,mode="pvp") {
     blackCaptures = 0;
     whiteCaptures = 0;
 
-    cpuTurn =  mode === "pvp" ? false : Math.random()< 0.5; // CPUの手番はランダム
+    cpuTurn = mode === "pvp" ? false : Math.random() < 0.5; // CPUの手番はランダム
 
 }
 // --- ゲーム進行の関数群 ---
 
 /** 石を打つ処理をまとめた関数 */
 export function makeMove(x, y) {
+    // コウのチェック
+    if (isKoViolation(x, y)) {
+        return false; // 着手失敗
+    }
+
     // 棋譜の分岐処理
     if (currentMoveIndex < kifu.length - 1) {
         kifu.splice(currentMoveIndex + 1);
@@ -42,6 +47,147 @@ export function makeMove(x, y) {
     if (gameMode === 'pvc') {
         cpuTurn = !cpuTurn
     }
+}
+
+/** 
+ * 着手がコウ（同形反復）のルールに違反していないかチェックする
+ * @param {number} x 
+ * @param {number} y 
+ * @returns {boolean} - 違反していればtrue
+ */
+export function isKoViolation(x, y) {
+    if (kifu.length < 2) return false; // 2手目以前ならコウはありえない
+
+    // 1. 仮に石を置いてみる
+    const originalBoard = boardState.map(row => [...row]); // ディープコピー
+    const originalBlackCaptures = blackCaptures;
+    const originalWhiteCaptures = whiteCaptures;
+
+    boardState[y][x] = currentPlayer;
+    handleCaptures(x, y);
+
+    // 2. 現在の盤面状態を文字列化
+    const currentBoardStr = JSON.stringify(boardState);
+
+    // 3. 元に戻す
+    boardState = originalBoard;
+    blackCaptures = originalBlackCaptures;
+    whiteCaptures = originalWhiteCaptures;
+
+    // 4. 1手前の盤面状態と比較
+    // ヒストリーから1手前の状態を復元するのはコストがかかるため、
+    // makeMove内で「着手前の状態」を保存しておくのがベストだが、
+    // ここではkifuから「1手前の時点での盤面」を一時的に再現して比較する。
+    // しかし、makeMove内で呼ばれるため、現在のboardStateは「着手前」の状態である。
+    // つまり、「着手した結果」が「1手前の着手前（＝2手前の着手後）」と同じになるかをチェックすればよい。
+
+    // 正確には：
+    // kifu[currentMoveIndex] は「直前の手」。
+    // 「直前の手」が打たれる前の盤面 と 「今回の手を打った後の盤面」 が同じならコウ。
+
+    // これを効率よくやるには、各手番での盤面ハッシュをkifuに保存しておくのが良い。
+    // 今回は追加実装として、既存のkifu構造に影響を与えない範囲でやるため、
+    // 少し重いが「仮定の着手後の盤面」と「1手前の盤面」を比較する。
+
+    // 1手前の盤面を取得するために、一時的にundoして比較する？ -> 再描画などが走ると厄介。
+    // boardStateの履歴を持っておくのが安全。
+
+    // ★前回の改修で `previousBoardHash` などを導入していないので、
+    // ここで簡易的にチェックするロジックを実装します。
+
+    // コウが発生するのは「石を1つ取って、即座に取り返そうとする」時のみ。
+    // なので、
+    // 1. 今回の手で相手の石を1つだけ取る
+    // 2. その取った石は、直前に打たれた石である
+    // 3. 自分もアタリになる（取り返される状態）
+    // この3条件を満たす場合、盤面が戻る可能性がある。
+
+    // より厳密な盤面比較を行う：
+    // 現在のboardState (着手前) は、kifu[currentMoveIndex] (直前の手) を打った後の状態。
+    // kifu[currentMoveIndex - 1] を打った後の状態 (= 直前の手が打たれる前の状態) と、
+    // 今回の手を打った後の状態 が一致するか？
+
+    // これを判定するには、「直前の手が打たれる前の状態」を知る必要がある。
+    // これは currentMoveIndex - 1 の時点の盤面。
+
+    // 重いが確実な方法：syncBoardToKifuを使って比較用の盤面を作る
+    // ただしこれを毎回やると重いので、Koの可能性がある場合だけやるのが良いが、
+    // シンプルに「全盤面比較」を実装する。
+
+    // 一時的に boardState を退避
+    // const backupBoard = JSON.stringify(boardState);
+
+    // ...このアプローチは複雑になりそうなので、
+    // initializeGameState で boardHistory を持つように変更するのがベストだが、
+    // 既存コードへの影響を最小限にするため、
+    // 「直前の手が、石を1つだけ取る手だったか？」をチェックし、
+    // そうであれば、その取られた石の場所に打ち返す手がコウの候補。
+
+    // もっとシンプルに実装します。
+    const lastMove = kifu[currentMoveIndex];
+    if (!lastMove) return false;
+
+    // 直前の手で石が取られていないなら、コウではない
+    // しかし、kifuには取った石の記録がない... handleCapturesで計算しているだけ。
+    // 棋譜に「取った石の数」や「取った石の座標」を記録していない。
+
+    // なので、やはり「盤面比較」しかありません。
+
+    // 妥協案：
+    // 直前の手が打たれた場所 (lastMove.x, lastMove.y) が、今回の手で取られる石に含まれていて、
+    // かつ、今回の手で取れる石がその1個だけで、
+    // かつ、今回の手を打った後、自分の石もアタリ（1個だけで取られる状態）になる場合。
+
+    // この判定ロジックを実装します。
+
+    const opponentColor = (currentPlayer === 1) ? 2 : 1;
+
+    // 1. 今回の手で取れる相手の石を調べる
+    const capturedStones = [];
+    const neighbors = [{ dx: 0, dy: -1 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }];
+
+    // 仮に置いてみる（handleCapturesのロジックの一部）
+    boardState[y][x] = currentPlayer;
+
+    for (const n of neighbors) {
+        const nx = x + n.dx, ny = y + n.dy;
+        if (nx < 0 || nx >= boardSize || ny < 0 || ny >= boardSize) continue;
+        if (boardState[ny][nx] === opponentColor) {
+            const group = getGroup(nx, ny); // js/game.js内で使える前提（exportされていないが同一ファイル内）
+            if (group.liberties.size === 0) {
+                capturedStones.push(...group.stones);
+            }
+        }
+    }
+
+    // 元に戻す
+    boardState[y][x] = 0;
+
+    // コウの条件：
+    // 1. 取れる石が1つだけ
+    if (capturedStones.length !== 1) return false;
+
+    // 2. その取れる石が、直前に打たれた石である
+    const capturedStone = capturedStones[0];
+    if (capturedStone.x !== lastMove.x || capturedStone.y !== lastMove.y) return false;
+
+    // 3. 自分もアタリになる（置いてみた後の自分のグループが1個だけで、呼吸点が1つ）
+    // 再度置いて確認
+    boardState[y][x] = currentPlayer;
+    // 取られる石を一時的に消す（打った後の状態をシミュレート）
+    boardState[capturedStone.y][capturedStone.x] = 0;
+
+    const myGroup = getGroup(x, y);
+
+    // 盤面を復元
+    boardState[capturedStone.y][capturedStone.x] = opponentColor;
+    boardState[y][x] = 0;
+
+    if (myGroup.stones.length === 1 && myGroup.liberties.size === 1) {
+        return true; // コウです
+    }
+
+    return false;
 }
 
 
@@ -71,7 +217,7 @@ export function syncBoardToKifu() {
     // 2. 棋譜の最初から現在の手数までを一手ずつ再現
     for (let i = 0; i <= currentMoveIndex; i++) {
         const move = kifu[i];
-        if(move.pass) continue; // パスは盤面に影響しない
+        if (move.pass) continue; // パスは盤面に影響しない
         boardState[move.y][move.x] = move.color;
         // 石を取る処理も忘れずに再現 (ここでアゲハマが再計算される)
         handleCaptures(move.x, move.y);
@@ -152,7 +298,7 @@ export function calculateScore(komi = 6.5) {
     for (let y = 0; y < boardSize; y++) {
         for (let x = 0; x < boardSize; x++) {
             if (boardWithDeadStonesRemoved[y][x] === 0 && territory[y][x] === 0) {
-                const q = [{x, y}];
+                const q = [{ x, y }];
                 const region = [];
                 let bordersBlack = false, bordersWhite = false;
                 territory[y][x] = -1; //訪問済みにする
@@ -160,7 +306,7 @@ export function calculateScore(komi = 6.5) {
                 while (q.length > 0) {
                     const current = q.shift();
                     region.push(current);
-                    const neighbors = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
+                    const neighbors = [{ dx: 0, dy: -1 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }];
                     for (const n of neighbors) {
                         const nx = current.x + n.dx, ny = current.y + n.dy;
                         if (nx < 0 || nx >= boardSize || ny < 0 || ny >= boardSize) continue;
@@ -170,7 +316,7 @@ export function calculateScore(komi = 6.5) {
                         else if (neighborState === 2) bordersWhite = true;
                         else if (territory[ny][nx] === 0) {
                             territory[ny][nx] = -1;
-                            q.push({x: nx, y: ny});
+                            q.push({ x: nx, y: ny });
                         }
                     }
                 }
@@ -263,7 +409,7 @@ export function parseSgf(sgfText) {
     const sizeMatch = sgfText.match(/SZ\[(\d+)\]/);
     const size = sizeMatch ? parseInt(sizeMatch[1]) : 19;
 
-    initializeGameState(size,matta=true,mode="pvp");
+    initializeGameState(size, matta = true, mode = "pvp");
 
     // 棋譜を取得 (例: ;B[pd])
     const moves = sgfText.match(/;[BW]\[[a-s]{2}\]/g) || [];
@@ -367,7 +513,7 @@ function estimateScore() {
     for (let y = 0; y < boardSize; y++) {
         for (let x = 0; x < boardSize; x++) {
             if (boardState[y][x] === 0 && territory[y][x] === 0) {
-                const q = [{x, y}];
+                const q = [{ x, y }];
                 const region = [];
                 let bordersBlack = false, bordersWhite = false;
                 territory[y][x] = -1;
@@ -375,7 +521,7 @@ function estimateScore() {
                 while (q.length > 0) {
                     const current = q.shift();
                     region.push(current);
-                    const neighbors = [{dx:0,dy:-1},{dx:0,dy:1},{dx:-1,dy:0},{dx:1,dy:0}];
+                    const neighbors = [{ dx: 0, dy: -1 }, { dx: 0, dy: 1 }, { dx: -1, dy: 0 }, { dx: 1, dy: 0 }];
                     for (const n of neighbors) {
                         const nx = current.x + n.dx, ny = current.y + n.dy;
                         if (nx < 0 || nx >= boardSize || ny < 0 || ny >= boardSize) continue;
@@ -385,7 +531,7 @@ function estimateScore() {
                         else if (neighborState === 2) bordersWhite = true;
                         else if (territory[ny][nx] === 0) {
                             territory[ny][nx] = -1;
-                            q.push({x: nx, y: ny});
+                            q.push({ x: nx, y: ny });
                         }
                     }
                 }
