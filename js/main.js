@@ -85,8 +85,7 @@ async function loadHistory() {
         // 統計情報
         if (me.stats) {
             UI.historyStats.innerHTML = `
-                総対局数: <b>${me.stats.total_matches}</b> ／
-                勝利: <b>${me.stats.black_wins + me.stats.white_wins}</b>
+                総対局数: <b>${me.stats.total_matches}</b>
             `;
         }
 
@@ -98,7 +97,7 @@ async function loadHistory() {
         let html = `<table>
             <tr><th>日時</th><th>黒</th><th>白</th><th>盤</th><th>結果</th><th>棋譜</th></tr>`;
         for (const m of matches) {
-            const date = new Date(m.played_at + 'Z').toLocaleString('ja-JP', {
+            const date = new Date(m.played_at).toLocaleString('ja-JP', {
                 month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
             });
             html += `<tr>
