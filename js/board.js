@@ -8,8 +8,14 @@ export const CELL_SIZE = 30;
 export function drawBoard() {
     const CANVAS_SIZE = (boardSize - 1) * CELL_SIZE + PADDING * 2;
     canvas.width = CANVAS_SIZE; canvas.height = CANVAS_SIZE;
-    ctx.fillStyle = '#dcb35c';
+    
+    // 盤の背景（木材風のグラデーション）
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, '#e3c17a');
+    gradient.addColorStop(1, '#b88a44');
+    ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     drawGrid();
     drawCoordinates(); // 座標を描画
     drawStarPoints();
@@ -113,10 +119,37 @@ function drawStones() {
                 // 死石なら半透明にする
                 ctx.globalAlpha = (deadStoneState && deadStoneState[y][x] === 1) ? 0.5 : 1.0;
 
-                ctx.fillStyle = (boardState[y][x] === 1) ? '#000000' : '#FFFFFF';
+                // 石の影
+                ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                ctx.shadowBlur = 4;
+                ctx.shadowOffsetX = 2;
+                ctx.shadowOffsetY = 2;
+
+                // 立体感のあるグラデーション
+                let stoneGrad = ctx.createRadialGradient(
+                    canvasX - CELL_SIZE/6, canvasY - CELL_SIZE/6, CELL_SIZE/10,
+                    canvasX, canvasY, CELL_SIZE/2
+                );
+                
+                if (boardState[y][x] === 1) { // 黒
+                    stoneGrad.addColorStop(0, '#666');
+                    stoneGrad.addColorStop(0.3, '#111');
+                    stoneGrad.addColorStop(1, '#000');
+                } else { // 白
+                    stoneGrad.addColorStop(0, '#fff');
+                    stoneGrad.addColorStop(0.8, '#e0e0e0');
+                    stoneGrad.addColorStop(1, '#a0a0a0');
+                }
+
+                ctx.fillStyle = stoneGrad;
                 ctx.fill();
 
-                ctx.globalAlpha = 1.0; // 透明度を元に戻す
+                // 影や透明度をリセット
+                ctx.shadowColor = 'transparent';
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetX = 0;
+                ctx.shadowOffsetY = 0;
+                ctx.globalAlpha = 1.0;
             }
         }
     }
@@ -131,7 +164,20 @@ export function drawGhostStone(x, y, color) { // ★ 新規追加
     ctx.arc(canvasX, canvasY, CELL_SIZE / 2 - 1.5, 0, 2 * Math.PI);
 
     ctx.globalAlpha = 0.5; // 半透明にする
-    ctx.fillStyle = (color === 1) ? '#000000' : '#FFFFFF';
+    
+    let stoneGrad = ctx.createRadialGradient(
+        canvasX - CELL_SIZE/6, canvasY - CELL_SIZE/6, CELL_SIZE/10,
+        canvasX, canvasY, CELL_SIZE/2
+    );
+    if (color === 1) {
+        stoneGrad.addColorStop(0, '#666');
+        stoneGrad.addColorStop(1, '#000');
+    } else {
+        stoneGrad.addColorStop(0, '#fff');
+        stoneGrad.addColorStop(1, '#ccc');
+    }
+    
+    ctx.fillStyle = stoneGrad;
     ctx.fill();
     ctx.globalAlpha = 1.0; // 透明度を元に戻す
 }

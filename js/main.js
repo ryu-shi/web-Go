@@ -186,7 +186,18 @@ function startGame(size, matta, mode) {
     // プレイヤーの色を記録（CPUが先手＝CPUが黒）
     lastGameSettings.playerIsBlack = !Game.cpuTurn;
 
+    // プレイヤー名の表示更新
+    const username = API.getUsername() || 'ゲスト';
+    if (mode === 'pvc') {
+        UI.playerBlackName.textContent = lastGameSettings.playerIsBlack ? username : 'CPU';
+        UI.playerWhiteName.textContent = lastGameSettings.playerIsBlack ? 'CPU' : username;
+    } else {
+        UI.playerBlackName.textContent = 'プレイヤー1';
+        UI.playerWhiteName.textContent = 'プレイヤー2';
+    }
+
     UI.updateGameInfo();
+    renderGameLog(); // 追加
     Board.drawBoard();
 
     UI.showPage('game');
@@ -237,6 +248,7 @@ UI.canvas.addEventListener('click', (event) => {
     UI.updateGameInfo();
     Board.drawBoard();
     UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
+    renderGameLog(); // 追加
     if (Game.cpuTurn) handleCpuTurn();
 
 
@@ -299,6 +311,7 @@ UI.passBtn.addEventListener('click', () => {
     } else {
         UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
     }
+    renderGameLog(); // 追加
 
 });
 
@@ -338,6 +351,7 @@ UI.undoBtn.addEventListener('click', () => {
         UI.updateGameInfo();
         Board.drawBoard();
         UI.kifuSlider.value = Game.currentMoveIndex + 1;
+        renderGameLog(); // 追加
     }
 });
 UI.redoBtn.addEventListener('click', () => {
@@ -345,6 +359,7 @@ UI.redoBtn.addEventListener('click', () => {
         UI.updateGameInfo();
         Board.drawBoard();
         UI.kifuSlider.value = Game.currentMoveIndex + 1;
+        renderGameLog(); // 追加
     }
 });
 
@@ -356,6 +371,7 @@ UI.kifuSlider.addEventListener('input', (event) => {
     if (Game.goToMove(targetMove)) {
         UI.updateGameInfo();
         Board.drawBoard();
+        renderGameLog(); // 追加
     }
 });
 
@@ -459,6 +475,7 @@ UI.sgfFileInput.addEventListener('change', (event) => {
             UI.setMattaButtonsEnabled(true);
             UI.reviewPanel.classList.remove('hidden');
             UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
+            renderGameLog(); // 追加
         } catch (error) {
             alert('棋譜ファイルの解析に失敗しました。');
             console.error(error);
@@ -501,6 +518,7 @@ function handleCpuTurn() {
             UI.updateGameInfo();
             Board.drawBoard();
             UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
+            renderGameLog(); // 追加
         }
     }, 500);
 }
@@ -508,3 +526,42 @@ function handleCpuTurn() {
 // 初期化
 updateAuthUI();
 UI.showPage('top');
+
+/** 座標(x,y)を囲碁風の表記に変換 (例: K10) */
+function gridToCoord(x, y) {
+    const chars = 'ABCDEFGHJKLMNOPQRST'.split('');
+    const col = chars[x];
+    const row = y + 1;
+    return `${col}${row}`;
+}
+
+/** Game Logを再描画し、プレイヤーハイライトを更新する */
+function renderGameLog() {
+    if (!UI.gameLog) return;
+    UI.gameLog.innerHTML = '';
+    Game.kifu.forEach((move, index) => {
+        if (index > Game.currentMoveIndex) return; // 現在の手数以降は表示しない
+        
+        const colorStr = move.color === 1 ? '黒' : '白';
+        const coordStr = move.pass ? 'パス' : gridToCoord(move.x, move.y);
+        
+        const logItem = document.createElement('div');
+        logItem.className = 'game-log-item';
+        logItem.innerHTML = `<span class="log-move-num">#${index + 1}</span> <span class="log-player">${colorStr}</span> <span class="log-coord">${coordStr}</span>`;
+        UI.gameLog.appendChild(logItem);
+    });
+    UI.gameLog.scrollTop = UI.gameLog.scrollHeight;
+
+    // 現在の手番プレイヤーをハイライト
+    const playerBlackBox = document.getElementById('player-black-box');
+    const playerWhiteBox = document.getElementById('player-white-box');
+    if (playerBlackBox && playerWhiteBox) {
+        if (Game.currentPlayer === 1) { // 黒番
+            playerBlackBox.style.border = '2px solid #dcb35c';
+            playerWhiteBox.style.border = '2px solid transparent';
+        } else { // 白番
+            playerWhiteBox.style.border = '2px solid #dcb35c';
+            playerBlackBox.style.border = '2px solid transparent';
+        }
+    }
+}

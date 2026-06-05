@@ -55,9 +55,13 @@ export const saveServerBtn = document.getElementById('save-server-btn');
 // 対局設定キャンセルボタン
 export const setupCancelBtn = document.getElementById('setup-cancel-btn');
 
+// プレイヤー情報とGame log
+export const playerBlackName = document.getElementById('player-black-name');
+export const playerWhiteName = document.getElementById('player-white-name');
+export const gameLog = document.getElementById('game-log');
+
 const scoreDisplay = document.getElementById('score-display');
 const notificationArea = document.getElementById('notification-area');
-const currentPlayerDisplay = document.getElementById('current-player-display');
 const blackCapturesDisplay = document.getElementById('black-captures');
 const whiteCapturesDisplay = document.getElementById('white-captures');
 
@@ -68,8 +72,7 @@ export function showPage(pageName) {
 }
 
 export function updateGameInfo() {
-    if (currentPlayerDisplay) {
-        currentPlayerDisplay.textContent = currentPlayer === 1 ? '黒' : '白';
+    if (blackCapturesDisplay) {
         // アゲハマ更新
         blackCapturesDisplay.textContent = blackCaptures;
         whiteCapturesDisplay.textContent = whiteCaptures;

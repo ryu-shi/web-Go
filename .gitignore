@@ -11,6 +11,9 @@ package-lock.json
 # Database
 server/*.db
 
+# Environment variables
+.env
+
 # Editor directories and files
 .idea/
 .vscode/

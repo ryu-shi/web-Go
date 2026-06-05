@@ -4,7 +4,7 @@ const jwt = require('jsonwebtoken');
 const { prisma } = require('./db');
 
 const router = express.Router();
-const JWT_SECRET = 'go-game-secret-key-2024'; // 練習用なので固定値
+const JWT_SECRET = process.env.JWT_SECRET || 'go-game-secret-key-2024'; // 本番環境では環境変数を使用
 
 // JWT検証ミドルウェア
 function authenticateToken(req, res, next) {

@@ -75,7 +75,7 @@
 
     <div id="game-page" class="page hidden">
         <div class="game-container">
-            <div class="board_area">
+            <div class="board-area">
                 <canvas id="go-board"></canvas>
                 <div id="review-panel" class="hidden">
                     <input type="range" id="kifu-slider" min="0" value="0" style="width: 100%;">
@@ -83,33 +83,62 @@
                 </div>
             </div>
 
-            <div class="controls">
-                <h3>対局情報</h3>
-                <div id="game-info">
-                    <p id="notification-area" class="notification"></p>
-                    <p>手番: <span id="current-player-display">黒</span></p>
-                    <div id="captures-display">
-                        <p>アゲハマ:黒: <span id="black-captures">0</span>個 / 白: <span id="white-captures">0</span>個</p>
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h2>Go (Igo)</h2>
+                    <span id="notification-area" class="notification"></span>
+                </div>
+                
+                <div class="player-info">
+                    <div class="player black-player" id="player-black-box">
+                        <div class="player-avatar black-avatar"></div>
+                        <div class="player-details">
+                            <span class="player-name" id="player-black-name">Player 1</span>
+                            <span class="player-role">Black (アゲハマ: <span id="black-captures">0</span>)</span>
+                        </div>
+                    </div>
+                    <div class="player white-player" id="player-white-box">
+                        <div class="player-avatar white-avatar"></div>
+                        <div class="player-details">
+                            <span class="player-name" id="player-white-name">Player 2</span>
+                            <span class="player-role">White (アゲハマ: <span id="white-captures">0</span>)</span>
+                        </div>
                     </div>
                 </div>
-                <div id="scoring-panel" class="hidden">
-                    <h3>対局終了</h3>
-                    <b>死石を選択してください</b>
-                    <button id="calculate-score-btn">結果判定</button>
+
+                <div class="control-buttons">
+                    <button id="undo-btn" class="action-btn"><span class="icon">↶</span> Undo</button>
+                    <button id="redo-btn" class="action-btn"><span class="icon">↷</span> Redo</button>
+                    <button id="pass-btn" class="action-btn"><span class="icon">✓</span> Pass</button>
+                    <button id="resign-btn" class="action-btn"><span class="icon">🏳</span> Resign</button>
                 </div>
-                <div id="score-result" class="hidden">
+
+                <div id="scoring-panel" class="hidden system-panel">
+                    <h3>対局終了</h3>
+                    <p>死石を選択してください</p>
+                    <button id="calculate-score-btn" class="primary-btn">結果判定</button>
+                </div>
+
+                <div id="score-result" class="hidden system-panel">
                     <h3>結果</h3>
                     <div id="score-display"></div>
+                    <div class="save-buttons">
+                        <button id="save-sgf-btn" class="hidden action-btn">棋譜を保存</button>
+                        <button id="save-server-btn" class="hidden action-btn">サーバーに保存</button>
+                    </div>
                 </div>
-                <h3>操作</h3>
-                <div class="control-buttons">
-                    <button id="resign-btn">投了</button>
-                    <button id="save-sgf-btn" class="hidden">棋譜を保存</button>
-                    <button id="save-server-btn" class="hidden">サーバーに保存</button>
-                    <button id="pass-btn">パス</button>
-                    <button id="undo-btn">一手戻る</button>
-                    <button id="redo-btn">一手進む</button>
-                    <button id="back-to-top-btn">トップへ戻る</button>
+
+                <div class="game-log-container">
+                    <div class="game-log-header">
+                        <span>Game log</span>
+                    </div>
+                    <div id="game-log" class="game-log-list">
+                        <!-- ログアイテムが追加される -->
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <button id="back-to-top-btn" class="action-btn">トップへ戻る</button>
                 </div>
             </div>
         </div>
