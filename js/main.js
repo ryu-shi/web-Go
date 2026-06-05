@@ -1,17 +1,152 @@
 import * as Game from './game.js';
 import * as Board from './board.js';
 import * as UI from './ui.js';
+import * as API from './api.js';
 import { soundManager } from './audio.js';
 let isScoringMode = false;
 let lastGameSettings = {};
 let lastGhostPosition = null; // 直前のゴーストの位置を記憶
 let result = null
 
+// === 認証UI ===
+let isRegisterMode = false;
+
+/** 認証状態に応じてUIを更新する */
+function updateAuthUI() {
+    if (API.isLoggedIn()) {
+        UI.authSection.classList.add('hidden');
+        UI.userBar.classList.remove('hidden');
+        UI.userBarName.textContent = API.getUsername();
+        UI.historyBtn.classList.remove('hidden');
+    } else {
+        UI.authSection.classList.remove('hidden');
+        UI.userBar.classList.add('hidden');
+        UI.historyBtn.classList.add('hidden');
+    }
+}
+
+// ログイン/登録の切り替え
+UI.authToggleLink.addEventListener('click', (e) => {
+    e.preventDefault();
+    isRegisterMode = !isRegisterMode;
+    UI.authTitle.textContent = isRegisterMode ? '新規登録' : 'ログイン';
+    UI.authSubmitBtn.textContent = isRegisterMode ? '登録' : 'ログイン';
+    UI.authToggleText.textContent = isRegisterMode ? 'アカウントをお持ちの場合は' : 'アカウントがない場合は';
+    UI.authToggleLink.textContent = isRegisterMode ? 'ログイン' : '新規登録';
+    UI.authError.textContent = '';
+});
+
+// ログイン/登録の送信
+UI.authSubmitBtn.addEventListener('click', async () => {
+    const username = UI.authUsername.value.trim();
+    const password = UI.authPassword.value;
+    UI.authError.textContent = '';
+
+    try {
+        if (isRegisterMode) {
+            await API.register(username, password);
+        } else {
+            await API.login(username, password);
+        }
+        UI.authUsername.value = '';
+        UI.authPassword.value = '';
+        updateAuthUI();
+    } catch (err) {
+        UI.authError.textContent = err.message;
+    }
+});
+
+// Enterキーでもログイン/登録できるようにする
+UI.authPassword.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') UI.authSubmitBtn.click();
+});
+
+// ログアウト
+UI.logoutBtn.addEventListener('click', () => {
+    API.logout();
+    updateAuthUI();
+});
+
+// === 対戦履歴 ===
+UI.historyBtn.addEventListener('click', async () => {
+    UI.showPage('history');
+    await loadHistory();
+});
+UI.historyBackBtn.addEventListener('click', () => UI.showPage('top'));
+
+/** 対戦履歴を読み込んで表示する */
+async function loadHistory() {
+    UI.historyList.innerHTML = '<p>読み込み中...</p>';
+    UI.historyStats.innerHTML = '';
+
+    try {
+        const [matches, me] = await Promise.all([API.getMatches(), API.getMe()]);
+
+        // 統計情報
+        if (me.stats) {
+            UI.historyStats.innerHTML = `
+                総対局数: <b>${me.stats.total_matches}</b> ／
+                勝利: <b>${me.stats.black_wins + me.stats.white_wins}</b>
+            `;
+        }
+
+        if (matches.length === 0) {
+            UI.historyList.innerHTML = '<p>対局履歴がありません。</p>';
+            return;
+        }
+
+        let html = `<table>
+            <tr><th>日時</th><th>黒</th><th>白</th><th>盤</th><th>結果</th><th>棋譜</th></tr>`;
+        for (const m of matches) {
+            const date = new Date(m.played_at + 'Z').toLocaleString('ja-JP', {
+                month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+            html += `<tr>
+                <td>${date}</td>
+                <td>${m.black_player || '不明'}</td>
+                <td>${m.white_player || '不明'}</td>
+                <td>${m.board_size}路</td>
+                <td>${formatResult(m.result)}</td>
+                <td><button class="btn-load-sgf" data-id="${m.id}">再生</button></td>
+            </tr>`;
+        }
+        html += '</table>';
+        UI.historyList.innerHTML = html;
+
+        // 棋譜再生ボタンのイベント
+        UI.historyList.querySelectorAll('.btn-load-sgf').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                try {
+                    const sgf = await API.getMatchSgf(btn.dataset.id);
+                    Game.parseSgf(sgf);
+                    UI.showPage('game');
+                    Board.drawBoard();
+                    UI.updateGameInfo();
+
+                    // 感想戦モードとして表示
+                    isScoringMode = false;
+                    UI.passBtn.classList.add("hidden");
+                    UI.resignBtn.classList.add("hidden");
+                    UI.setMattaButtonsEnabled(true);
+                    UI.reviewPanel.classList.remove('hidden');
+                    UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
+                } catch (err) {
+                    alert('棋譜の読み込みに失敗しました: ' + err.message);
+                }
+            });
+        });
+    } catch (err) {
+        UI.historyList.innerHTML = '<p>履歴の取得に失敗しました。</p>';
+    }
+}
+
+
 // --- イベントリスナーの設定 ---
 UI.newGameBtn.addEventListener('click', () => UI.gameSetupModal.classList.remove('hidden'));
 UI.studyBtn.addEventListener('click', () => UI.showPage('study'));
 UI.backToTopBtn.addEventListener('click', () => UI.showPage('top'));
 UI.studyBackBtn.addEventListener('click', () => UI.showPage('top'));
+UI.setupCancelBtn.addEventListener('click', () => UI.gameSetupModal.classList.add('hidden'));
 
 
 //開始ボタン
@@ -37,6 +172,9 @@ function startGame(size, matta, mode) {
     UI.scoreResult.classList.add('hidden');//判定結果
     UI.reviewPanel.classList.add('hidden');//感想戦
     UI.saveSgfBtn.classList.add("hidden")//棋譜保存
+    UI.saveServerBtn.classList.add("hidden")//サーバー保存
+    UI.saveServerBtn.disabled = false; // 前局の「保存済み」状態をリセット
+    UI.saveServerBtn.textContent = 'サーバーに保存';
 
     // パス、投了ボタン表示
     UI.passBtn.classList.remove("hidden")
@@ -45,6 +183,9 @@ function startGame(size, matta, mode) {
 
     Game.initializeGameState(size, matta, mode);
     UI.setMattaButtonsEnabled(matta); // 待ったボタンの状態を設定
+
+    // プレイヤーの色を記録（CPUが先手＝CPUが黒）
+    lastGameSettings.playerIsBlack = !Game.cpuTurn;
 
     UI.updateGameInfo();
     Board.drawBoard();
@@ -69,6 +210,11 @@ UI.canvas.addEventListener('click', (event) => {
         return;
     }
 
+    // 感想戦モード（対局終了後）は着手を無効化
+    if (!UI.reviewPanel.classList.contains('hidden')) {
+        return;
+    }
+
     // 整地モードの場合、死石の選択処理
     if (isScoringMode) {
         Game.toggleDeadGroup(gridX, gridY);
@@ -88,17 +234,6 @@ UI.canvas.addEventListener('click', (event) => {
     }
 
     soundManager.playStoneSound(); // 着手音
-    if (Game.blackCaptures > 0 || Game.whiteCaptures > 0) { // アゲハマが増えていれば（厳密には前回との差分だが、簡易的に）
-        // 厳密にはmakeMove内でアゲハマが発生したかを知る必要があるが、
-        // 現状のGame.makeMoveはアゲハマ数を更新してしまうため、
-        // 厳密にやるならmakeMoveが戻り値で「捕獲あり」を返すか、
-        // ここで前回のアゲハマ数を比較する必要がある。
-        // 面倒なので、着手後に必ず音を鳴らす実装にするが、
-        // playStoneSoundの中に石音を含めているのでOK。
-        // 捕獲音を鳴らすならアゲハマ数の変化を見る必要がある。
-        // 今回はシンプルに「着手音」だけ鳴らす。
-        // もし捕獲音を分けたいなら修正が必要。
-    }
 
     UI.updateGameInfo();
     Board.drawBoard();
@@ -125,7 +260,6 @@ UI.canvas.addEventListener('mousemove', (event) => {
     // 盤面の範囲内で、かつ石が置かれていない場所ならゴーストを描画
 
     if (gridX >= 0 && gridX < Game.boardSize && gridY >= 0 && gridY < Game.boardSize && Game.boardState[gridY][gridX] === 0) {
-        //if (!isOffBoard(gridX, gridY) && Game.boardState[gridY][gridX] === 0){
         Board.drawGhostStone(gridX, gridY, Game.currentPlayer);
         lastGhostPosition = { x: gridX, y: gridY };
     } else {
@@ -174,6 +308,7 @@ UI.calculateScoreBtn.addEventListener('click', () => {
     result = Game.calculateScore();
     enterReviewMode() //感想戦モードへ
 });
+
 /** ゲームを終了させる共通関数 */
 function enterReviewMode() {
     isScoringMode = false; // 整地モードoff
@@ -188,6 +323,12 @@ function enterReviewMode() {
 
     UI.reviewPanel.classList.remove('hidden');// 感想戦パネルを表示
     UI.saveSgfBtn.classList.remove("hidden")//棋譜保存ボタンを表示
+
+    // ログイン中ならサーバー保存ボタンも表示
+    if (API.isLoggedIn()) {
+        UI.saveServerBtn.classList.remove("hidden");
+    }
+
     // スライダーの最大値を棋譜の総手数に設定し、現在の手番に合わせる
     UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
 }
@@ -220,17 +361,9 @@ UI.kifuSlider.addEventListener('input', (event) => {
 });
 
 
-// SGF保存ボタン
+// SGF保存ボタン（ローカルダウンロード）
 UI.saveSgfBtn.addEventListener('click', () => {
-    // 結果をSGF形式に変換、ex)"W+R", "B+[score]"
-    let winner = null
-    if (typeof result !== "string") {
-        const score = Math.abs(result.blackScore - result.whiteScore)
-        winner = result.blackScore > result.whiteScore ? `B+[${score}]` : `W+[${score}]`;
-    } else {
-        winner = result
-    }
-    const sgfData = Game.generateSgf(winner);
+    const sgfData = generateSgfFromResult();
     const blob = new Blob([sgfData], { type: 'application/x-go-sgf' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -241,6 +374,66 @@ UI.saveSgfBtn.addEventListener('click', () => {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 });
+
+// サーバーに棋譜を保存するボタン
+UI.saveServerBtn.addEventListener('click', async () => {
+    if (!API.isLoggedIn()) {
+        alert('ログインが必要です。');
+        return;
+    }
+
+    const sgfData = generateSgfFromResult();
+    const resultStr = getResultString();
+    const username = API.getUsername() || 'ゲスト';
+
+    let blackPlayer, whitePlayer;
+    if (lastGameSettings.mode === 'pvc') {
+        blackPlayer = lastGameSettings.playerIsBlack ? username : 'CPU';
+        whitePlayer = lastGameSettings.playerIsBlack ? 'CPU' : username;
+    } else {
+        blackPlayer = 'プレイヤー1';
+        whitePlayer = 'プレイヤー2';
+    }
+
+    try {
+        await API.saveMatch(blackPlayer, whitePlayer, Game.boardSize, resultStr, sgfData);
+        UI.showNotification('サーバーに保存しました');
+        UI.saveServerBtn.disabled = true;
+        UI.saveServerBtn.textContent = '保存済み';
+    } catch (err) {
+        alert('保存に失敗しました: ' + err.message);
+    }
+});
+
+/** 結果文字列を生成するヘルパー */
+function getResultString() {
+    if (typeof result === "string") {
+        return result;
+    }
+    const score = Math.abs(result.blackScore - result.whiteScore);
+    return result.blackScore > result.whiteScore ? `B+${score}` : `W+${score}`;
+}
+
+/** 結果文字列を日本語に変換する（履歴表示用） */
+function formatResult(resultStr) {
+    if (!resultStr) return '不明';
+    // 投了: "B+R" or "W+R"
+    if (resultStr === 'B+R') return '黒 中押し勝ち';
+    if (resultStr === 'W+R') return '白 中押し勝ち';
+    // 目数: "B+10.5" or "W+3"
+    const match = resultStr.match(/^([BW])\+(.+)$/);
+    if (match) {
+        const color = match[1] === 'B' ? '黒' : '白';
+        return `${color}の${match[2]}目勝ち`;
+    }
+    return resultStr;
+}
+
+/** SGFデータを生成するヘルパー */
+function generateSgfFromResult() {
+    const winner = getResultString();
+    return Game.generateSgf(winner);
+}
 
 // SGF読み込みボタン
 UI.loadSgfBtn.addEventListener('click', () => {
@@ -259,6 +452,14 @@ UI.sgfFileInput.addEventListener('change', (event) => {
             UI.showPage('game'); //ゲーム画面に遷移
             Board.drawBoard(); //盤面を更新
             UI.updateGameInfo();
+
+            // 感想戦モードとして表示
+            isScoringMode = false;
+            UI.passBtn.classList.add("hidden");
+            UI.resignBtn.classList.add("hidden");
+            UI.setMattaButtonsEnabled(true);
+            UI.reviewPanel.classList.remove('hidden');
+            UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
         } catch (error) {
             alert('棋譜ファイルの解析に失敗しました。');
             console.error(error);
@@ -297,11 +498,14 @@ function handleCpuTurn() {
         } else {
             // CPUが着手する場合
             Game.makeMove(move.x, move.y);
+            soundManager.playStoneSound(); // CPU着手音
             UI.updateGameInfo();
             Board.drawBoard();
             UI.updateKifuSlider(Game.kifu.length, Game.currentMoveIndex + 1);
         }
     }, 500);
 }
-UI.showPage('top');
 
+// 初期化
+updateAuthUI();
+UI.showPage('top');

@@ -409,24 +409,29 @@ export function parseSgf(sgfText) {
     const sizeMatch = sgfText.match(/SZ\[(\d+)\]/);
     const size = sizeMatch ? parseInt(sizeMatch[1]) : 19;
 
-    initializeGameState(size, matta = true, mode = "pvp");
+    initializeGameState(size, true, "pvp");
 
-    // 棋譜を取得 (例: ;B[pd])
-    const moves = sgfText.match(/;[BW]\[[a-s]{2}\]/g) || [];
+    // 棋譜を取得 (例: ;B[pd], パスは ;B[] または ;B[tt])
+    const moves = sgfText.match(/;[BW]\[[a-s]{0,2}\]/g) || [];
     const chars = 'abcdefghijklmnopqrs';
 
     moves.forEach(move => {
-        //const color = move.includes(';B') ? 1 : 2;
-        const x = chars.indexOf(move[3]);
-        const y = chars.indexOf(move[4]);
+        // move[3], move[4] が存在するか確認
+        if (move.length < 6 || (move[3] === 't' && move[4] === 't')) {
+            // パス
+            passTurn();
+        } else {
+            const x = chars.indexOf(move[3]);
+            const y = chars.indexOf(move[4]);
 
-        if (x > -1 && y > -1) {
-            makeMove(x, y);
+            if (x > -1 && y > -1) {
+                makeMove(x, y);
+            }
         }
     });
 
-    // 棋譜の先頭に戻る
-    currentMoveIndex = -1;
+    // 棋譜の最後に進める
+    currentMoveIndex = kifu.length - 1;
     syncBoardToKifu();
 }
 

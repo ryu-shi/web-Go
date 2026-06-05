@@ -1,16 +1,44 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <title>囲碁ゲーム</title>
+    <link rel="icon" type="image/svg+xml" href="server/favicon.svg">
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
     <div id="top-page" class="page">
+        <!-- ユーザーバー（ログイン済みの場合に表示） -->
+        <div id="user-bar" class="user-bar hidden">
+            <span>ログイン中: <b id="user-bar-name"></b></span>
+            <button id="logout-btn" class="btn-small">ログアウト</button>
+        </div>
+
         <h1>囲碁ゲーム</h1>
+
+        <!-- ログイン/登録フォーム（未ログイン時に表示） -->
+        <div id="auth-section" class="auth-section">
+            <div class="auth-form">
+                <h3 id="auth-title">ログイン</h3>
+                <input type="text" id="auth-username" placeholder="ユーザー名" maxlength="20">
+                <input type="password" id="auth-password" placeholder="パスワード">
+                <p id="auth-error" class="auth-error"></p>
+                <button id="auth-submit-btn">ログイン</button>
+                <p class="auth-toggle">
+                    <span id="auth-toggle-text">アカウントがない場合は</span>
+                    <a href="#" id="auth-toggle-link">新規登録</a>
+                </p>
+            </div>
+            <p class="auth-guest-note">※ ログインしなくても対局できます</p>
+        </div>
+
         <div class="menu">
             <button id="new-game-btn">対局開始</button>
-            <button id="load-sgf-btn">棋譜読み込み</button> <input type="file" id="sgf-file-input" class="hidden" accept=".sgf">
+            <button id="load-sgf-btn">棋譜読み込み</button> <input type="file" id="sgf-file-input" class="hidden"
+                accept=".sgf">
+            <button id="history-btn" class="hidden">対戦履歴</button>
             <button id="study-btn">手筋・格言集</button>
         </div>
     </div>
@@ -21,7 +49,7 @@
                 <h2>対局設定</h2>
                 <label>対戦モード:</label>
                 <div>
-                    <input type="radio" id="mode-pvp" name="game-mode" value="pvp" >
+                    <input type="radio" id="mode-pvp" name="game-mode" value="pvp">
                     <label for="mode-pvp">人と対戦</label><br>
                     <input type="radio" id="mode-pvc" name="game-mode" value="pvc" checked>
                     <label for="mode-pvc-white">CPU対戦</label>
@@ -40,6 +68,7 @@
                     <input type="checkbox" id="matta-checkbox">
                 </div>
                 <button id="start-game-btn">この条件で開始</button>
+                <button id="setup-cancel-btn" type="button">トップに戻る</button>
             </div>
         </div>
     </div>
@@ -76,6 +105,7 @@
                 <div class="control-buttons">
                     <button id="resign-btn">投了</button>
                     <button id="save-sgf-btn" class="hidden">棋譜を保存</button>
+                    <button id="save-server-btn" class="hidden">サーバーに保存</button>
                     <button id="pass-btn">パス</button>
                     <button id="undo-btn">一手戻る</button>
                     <button id="redo-btn">一手進む</button>
@@ -83,6 +113,15 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <div id="history-page" class="page hidden">
+        <h1>対戦履歴</h1>
+        <div id="history-stats" class="history-stats"></div>
+        <div id="history-list" class="history-list">
+            <p>読み込み中...</p>
+        </div>
+        <button id="history-back-btn">トップへ戻る</button>
     </div>
 
     <div id="study-page" class="page hidden">
@@ -93,4 +132,5 @@
 
     <script type="module" src="js/main.js"></script>
 </body>
+
 </html>

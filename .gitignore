@@ -6,6 +6,10 @@ Thumbs.db
 node_modules/
 npm-debug.log
 yarn-error.log
+package-lock.json
+
+# Database
+server/*.db
 
 # Editor directories and files
 .idea/

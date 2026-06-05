@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  matches      Match[]
+}
+
+model Match {
+  id           Int      @id @default(autoincrement())
+  userId       Int
+  blackPlayer  String   @default("不明")
+  whitePlayer  String   @default("不明")
+  boardSize    Int
+  result       String
+  sgfData      String
+  playedAt     DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id])
+}

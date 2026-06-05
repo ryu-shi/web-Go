@@ -1,0 +1,19 @@
+{
+  "name": "go-game-server",
+  "version": "1.0.0",
+  "description": "囲碁対局サイト サーバー",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "build": "npx prisma generate && npx prisma db push"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "@prisma/client": "^5.0.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "prisma": "^5.0.0"
+  }
+}
