@@ -4,9 +4,9 @@ Thumbs.db
 
 # Node
 node_modules/
+coverage/
 npm-debug.log
 yarn-error.log
-package-lock.json
 
 # Database
 server/*.db

@@ -1,23 +1,13 @@
-const express = require('express');
-const path = require('path');
+const { validateAuthConfig } = require('./auth');
+validateAuthConfig();
 
-const { router: authRouter } = require('./auth');
-const matchesRouter = require('./matches');
-
-const app = express();
+const { createApp } = require('./app');
 const PORT = process.env.PORT || 3000;
-
-// ミドルウェア
-app.use(express.json());
-
-// 静的ファイル配信（プロジェクトルートを配信）
-app.use(express.static(path.join(__dirname, '..')));
-
-// APIルーティング
-app.use('/api/auth', authRouter);
-app.use('/api/matches', matchesRouter);
+const app = createApp();
 
 // サーバー起動
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
     console.log(`サーバー起動: http://localhost:${PORT}`);
 });
+
+module.exports = server;
