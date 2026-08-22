@@ -40,6 +40,7 @@ export const authUsername = document.getElementById('auth-username');
 export const authPassword = document.getElementById('auth-password');
 export const authError = document.getElementById('auth-error');
 export const authSubmitBtn = document.getElementById('auth-submit-btn');
+export const githubLoginBtn = document.getElementById('github-login-btn');
 export const authToggleLink = document.getElementById('auth-toggle-link');
 export const authToggleText = document.getElementById('auth-toggle-text');
 

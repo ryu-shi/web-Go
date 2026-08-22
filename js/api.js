@@ -72,6 +72,29 @@ export async function login(username, password) {
     return data;
 }
 
+/** GitHub OAuth の認可開始画面へ遷移する */
+export function startGithubLogin() {
+    window.location.assign(`${API_BASE}/auth/github/start`);
+}
+
+/** GitHub OAuth の短命コードをアプリ用JWTへ交換する */
+export async function exchangeGithubCode(code) {
+    if (!code) throw new Error('GitHub認証コードが見つかりません。');
+
+    const res = await fetch(`${API_BASE}/auth/github/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'GitHubログインに失敗しました。');
+    if (!data.token || !data.username) throw new Error('GitHubログインの応答が不正です。');
+
+    setToken(data.token);
+    setUsername(data.username);
+    return data;
+}
+
 /** ユーザー情報取得 */
 export async function getMe() {
     const res = await authFetch(`${API_BASE}/auth/me`);

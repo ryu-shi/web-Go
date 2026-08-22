@@ -10,6 +10,9 @@ let result = null
 
 // === 認証UI ===
 let isRegisterMode = false;
+let githubExchangeInProgress = false;
+const GITHUB_OAUTH_PENDING_CODE_KEY = 'go_github_oauth_pending_code';
+const GITHUB_OAUTH_EXCHANGE_ATTEMPTS_KEY = 'go_github_oauth_exchange_attempts';
 
 /** 認証状態に応じてUIを更新する */
 function updateAuthUI() {
@@ -60,6 +63,58 @@ UI.authSubmitBtn.addEventListener('click', async () => {
 UI.authPassword.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') UI.authSubmitBtn.click();
 });
+
+// GitHub OAuthの認可画面へ移動する
+UI.githubLoginBtn.addEventListener('click', () => {
+    UI.authError.textContent = '';
+    API.startGithubLogin();
+});
+
+/** callback URLの短命コードをJWTに交換する。同一タブでは失敗後に一度だけ再試行できる。 */
+async function processGithubOAuthCallback() {
+    const callbackUrl = new URL(window.location.href);
+    const callbackCode = callbackUrl.searchParams.get('github_oauth_code');
+    const storedCode = sessionStorage.getItem(GITHUB_OAUTH_PENDING_CODE_KEY);
+
+    // 新しい認可結果だけが、前回の失敗回数をリセットできる。
+    if (callbackCode && callbackCode !== storedCode) {
+        sessionStorage.setItem(GITHUB_OAUTH_PENDING_CODE_KEY, callbackCode);
+        sessionStorage.removeItem(GITHUB_OAUTH_EXCHANGE_ATTEMPTS_KEY);
+    }
+
+    const code = callbackCode || storedCode;
+    if (!code || githubExchangeInProgress) return;
+
+    const attempts = Number(sessionStorage.getItem(GITHUB_OAUTH_EXCHANGE_ATTEMPTS_KEY) || '0');
+    if (attempts >= 2) {
+        UI.authError.textContent = 'GitHubログインに2回失敗しました。GitHubでログインを最初からやり直してください。';
+        return;
+    }
+
+    githubExchangeInProgress = true;
+    sessionStorage.setItem(GITHUB_OAUTH_EXCHANGE_ATTEMPTS_KEY, String(attempts + 1));
+
+    UI.authError.textContent = 'GitHubログインを完了しています…';
+    UI.githubLoginBtn.disabled = true;
+    try {
+        await API.exchangeGithubCode(code);
+        // JWT交換が成功した時だけ、認可コードをURLと同一タブの一時領域から消す。
+        callbackUrl.searchParams.delete('github_oauth_code');
+        window.history.replaceState({}, document.title, `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`);
+        sessionStorage.removeItem(GITHUB_OAUTH_PENDING_CODE_KEY);
+        sessionStorage.removeItem(GITHUB_OAUTH_EXCHANGE_ATTEMPTS_KEY);
+        UI.authError.textContent = '';
+        updateAuthUI();
+    } catch (err) {
+        const message = err.message || 'GitHubログインに失敗しました。';
+        UI.authError.textContent = attempts === 0
+            ? `${message} ページを再読み込みすると、このタブで1回だけ再試行できます。`
+            : `${message} GitHubでログインを最初からやり直してください。`;
+    } finally {
+        UI.githubLoginBtn.disabled = false;
+        githubExchangeInProgress = false;
+    }
+}
 
 // ログアウト
 UI.logoutBtn.addEventListener('click', () => {
@@ -488,8 +543,9 @@ UI.sgfFileInput.addEventListener('change', (event) => {
 // マウスカーソルの座標を盤面の座標に変換
 function clientToGrid(clientX, clientY) {
     const rect = UI.canvas.getBoundingClientRect();
-    const x = clientX - rect.left;
-    const y = clientY - rect.top;
+    // CSSで盤面を縮小表示しても、内部canvas座標に換算して着手位置を保つ。
+    const x = (clientX - rect.left) * (UI.canvas.width / rect.width);
+    const y = (clientY - rect.top) * (UI.canvas.height / rect.height);
     const gridX = Math.round((x - Board.PADDING) / Board.CELL_SIZE);
     const gridY = Math.round((y - Board.PADDING) / Board.CELL_SIZE);
     return [gridX, gridY];
@@ -526,6 +582,7 @@ function handleCpuTurn() {
 // 初期化
 updateAuthUI();
 UI.showPage('top');
+processGithubOAuthCallback();
 
 /** 座標(x,y)を囲碁風の表記に変換 (例: K10) */
 function gridToCoord(x, y) {

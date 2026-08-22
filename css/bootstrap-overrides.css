@@ -1,0 +1,301 @@
+/* Bootstrap導入時だけ有効になる画面調整。linkとbodyのgo-bootstrapを外せば従来UIへ戻せる。 */
+body.go-bootstrap {
+    min-height: 100vh;
+    height: auto;
+    padding: 0;
+    display: block;
+    background: radial-gradient(circle at top, #27313d 0, #121212 45rem);
+}
+
+.go-bootstrap .page {
+    min-height: 100vh;
+}
+
+.go-bootstrap #top-page,
+.go-bootstrap #history-page,
+.go-bootstrap #study-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.go-bootstrap h1,
+.go-bootstrap h2,
+.go-bootstrap h3 {
+    color: #f8f9fa;
+}
+
+.go-bootstrap button {
+    width: auto;
+    margin: 0;
+    border-radius: .5rem;
+}
+
+.go-bootstrap .btn {
+    min-height: 44px;
+    font-weight: 600;
+}
+
+.go-bootstrap .btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+}
+
+.go-bootstrap .user-bar {
+    width: min(100%, 36rem);
+    flex-wrap: wrap;
+    background-color: rgba(30, 30, 30, .94);
+}
+
+.go-bootstrap .auth-section {
+    width: min(100%, 24rem);
+    margin-top: 0;
+}
+
+.go-bootstrap .auth-form {
+    display: block;
+    min-width: 0;
+    padding: 1.5rem;
+    text-align: start;
+}
+
+.go-bootstrap .auth-form h3 {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+.go-bootstrap .auth-form input.form-control {
+    margin: .5rem 0;
+    min-height: 44px;
+    background-color: #2a2a2a;
+    color: #fff;
+    border-color: #555;
+}
+
+.go-bootstrap .auth-form input.form-control:focus {
+    background-color: #303030;
+    color: #fff;
+}
+
+.go-bootstrap .auth-form .btn {
+    width: 100%;
+    margin-top: .75rem;
+}
+
+.go-bootstrap .auth-error {
+    margin: .5rem 0 0;
+}
+
+.go-bootstrap .auth-toggle {
+    margin: 1rem 0 0;
+    text-align: center;
+}
+
+.go-bootstrap .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-top: 1rem;
+    color: #adb5bd;
+    font-size: .8125rem;
+}
+
+.go-bootstrap .auth-divider::before,
+.go-bootstrap .auth-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #495057;
+}
+
+.go-bootstrap .github-login-btn span {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.go-bootstrap #top-page .menu {
+    width: min(100%, 42rem);
+    margin-top: 2rem;
+}
+
+.go-bootstrap #top-page .menu .btn {
+    min-width: 9rem;
+}
+
+.go-bootstrap .modal-content {
+    width: min(calc(100vw - 2rem), 28rem);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    padding: 1.5rem;
+}
+
+.go-bootstrap .modal-content h2 {
+    margin-bottom: 1.5rem;
+}
+
+.go-bootstrap .modal-content fieldset {
+    min-width: 0;
+}
+
+.go-bootstrap .modal-content .form-check {
+    padding-left: 1.5rem;
+}
+
+.go-bootstrap .modal-content .form-check-input {
+    margin-left: -1.5rem;
+}
+
+.go-bootstrap .modal-content .form-select {
+    min-height: 44px;
+    background-color: #2a2a2a;
+    color: #fff;
+    border-color: #555;
+}
+
+.go-bootstrap .modal-content .form-select:focus {
+    background-color: #303030;
+    color: #fff;
+}
+
+.go-bootstrap .modal-content .btn {
+    width: 100%;
+    margin-top: .75rem;
+}
+
+.go-bootstrap .game-container {
+    width: min(100%, 90rem);
+    margin: 0 auto;
+    gap: clamp(1rem, 3vw, 2.5rem);
+}
+
+.go-bootstrap .board-area {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.go-bootstrap #go-board {
+    max-width: 100%;
+    height: auto;
+    touch-action: none;
+}
+
+.go-bootstrap .sidebar {
+    flex: 0 1 22rem;
+    width: min(100%, 22rem);
+    padding: 1.25rem;
+    gap: 1rem;
+}
+
+.go-bootstrap .sidebar-header {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.go-bootstrap .sidebar-header h2 {
+    margin: 0;
+}
+
+.go-bootstrap .notification {
+    text-align: end;
+}
+
+.go-bootstrap .control-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.go-bootstrap .action-btn {
+    width: 100%;
+    min-height: 44px;
+}
+
+.go-bootstrap .save-buttons {
+    flex-wrap: wrap;
+}
+
+.go-bootstrap .save-buttons .action-btn {
+    flex: 1 1 10rem;
+}
+
+.go-bootstrap .game-log-container {
+    min-height: 12rem;
+}
+
+.go-bootstrap #review-panel {
+    max-width: 42rem;
+}
+
+.go-bootstrap .history-stats {
+    max-width: 100%;
+}
+
+.go-bootstrap .history-list {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: .5rem;
+}
+
+.go-bootstrap .history-list table {
+    min-width: 34rem;
+}
+
+.go-bootstrap .history-list .btn-load-sgf {
+    width: auto;
+    min-height: 36px;
+}
+
+.go-bootstrap #history-back-btn,
+.go-bootstrap #study-back-btn {
+    min-width: 12rem;
+}
+
+@media (max-width: 991.98px) {
+    .go-bootstrap .game-container {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .go-bootstrap .sidebar {
+        width: min(100%, 42rem);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .go-bootstrap #top-page,
+    .go-bootstrap #history-page,
+    .go-bootstrap #study-page {
+        justify-content: flex-start;
+    }
+
+    .go-bootstrap .auth-form {
+        padding: 1.25rem;
+    }
+
+    .go-bootstrap .user-bar {
+        justify-content: space-between;
+        padding: .75rem 1rem;
+    }
+
+    .go-bootstrap .sidebar {
+        padding: 1rem;
+    }
+
+    .go-bootstrap .control-buttons {
+        grid-template-columns: 1fr;
+    }
+
+    .go-bootstrap .sidebar-header {
+        flex-direction: column;
+    }
+
+    .go-bootstrap .notification {
+        text-align: start;
+    }
+
+    .go-bootstrap .history-list table {
+        min-width: 32rem;
+    }
+}
