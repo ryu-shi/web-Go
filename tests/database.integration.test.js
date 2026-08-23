@@ -1,15 +1,16 @@
 const crypto = require('crypto');
-const { PrismaClient } = require('@prisma/client');
 
 const runDatabaseTests = process.env.RUN_DB_TESTS === '1';
 const describeDatabase = runDatabaseTests ? describe : describe.skip;
 
 describeDatabase('PostgreSQL OAuth schema integration', () => {
-    const prisma = new PrismaClient();
+    let prisma;
     const suffix = `${Date.now()}-${crypto.randomUUID()}`;
     const usernamePrefix = `db-${suffix}`;
 
     beforeAll(async () => {
+        const { PrismaClient } = require('@prisma/client');
+        prisma = new PrismaClient();
         await prisma.$connect();
     });
 

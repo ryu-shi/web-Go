@@ -1,4 +1,4 @@
-const { validateAuthConfig } = require('./auth');
+const { validateAuthConfig } = require('./auth-config');
 validateAuthConfig();
 
 const { createApp } = require('./app');
