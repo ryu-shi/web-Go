@@ -5,15 +5,21 @@
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
-    "build": "npx prisma generate && npx prisma db push"
+    "build": "npx prisma generate && npx prisma migrate deploy",
+    "test": "jest --runInBand",
+    "test:coverage": "jest --runInBand --coverage",
+    "test:db": "jest --runInBand tests/database.integration.test.js",
+    "test:watch": "jest --watch"
   },
   "dependencies": {
-    "express": "^4.21.0",
     "@prisma/client": "^5.0.0",
     "bcryptjs": "^2.4.3",
+    "express": "^4.21.0",
     "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
-    "prisma": "^5.0.0"
+    "jest": "^30.4.2",
+    "prisma": "^5.0.0",
+    "supertest": "^7.2.2"
   }
 }

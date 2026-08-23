@@ -8,11 +8,46 @@ datasource db {
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  username     String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now())
-  matches      Match[]
+  id                 Int                    @id @default(autoincrement())
+  username           String                 @unique
+  passwordHash       String?
+  githubId           String?                @unique
+  githubLogin        String?
+  githubDisplayName  String?
+  githubAvatarUrl    String?
+  createdAt          DateTime               @default(now())
+  matches            Match[]
+  authExchangeCodes  AuthExchangeCode[]
+}
+
+// OAuth state and PKCE verifier are retained only until the GitHub callback.
+// The verifier is encrypted with a key derived from JWT_SECRET.
+model GitHubOAuthAttempt {
+  id                    String    @id @default(uuid())
+  stateHash             String    @unique
+  codeVerifierCiphertext String
+  encryptionIv          String
+  encryptionTag         String
+  expiresAt             DateTime
+  usedAt                DateTime?
+  createdAt             DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+// An opaque one-time code exchanged by the browser for the application's JWT.
+// Only a SHA-256 digest is persisted, never the code itself or GitHub's token.
+model AuthExchangeCode {
+  id        String    @id @default(uuid())
+  userId    Int
+  codeHash  String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
 }
 
 model Match {
@@ -25,5 +60,7 @@ model Match {
   sgfData      String
   playedAt     DateTime @default(now())
 
-  user         User     @relation(fields: [userId], references: [id])
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, playedAt])
 }
