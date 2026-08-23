@@ -3,38 +3,29 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>囲碁ゲーム</title>
     <link rel="icon" type="image/svg+xml" href="server/favicon.svg">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/bootstrap-overrides.css">
 </head>
 
-<body class="go-bootstrap">
-    <div id="top-page" class="page container py-3 py-md-4">
+<body>
+    <div id="top-page" class="page">
         <!-- ユーザーバー（ログイン済みの場合に表示） -->
         <div id="user-bar" class="user-bar hidden">
             <span>ログイン中: <b id="user-bar-name"></b></span>
             <button id="logout-btn" class="btn-small">ログアウト</button>
         </div>
 
-        <h1 class="display-6 mb-4">囲碁ゲーム</h1>
+        <h1>囲碁ゲーム</h1>
 
         <!-- ログイン/登録フォーム（未ログイン時に表示） -->
         <div id="auth-section" class="auth-section">
             <div class="auth-form">
                 <h3 id="auth-title">ログイン</h3>
-                <label class="visually-hidden" for="auth-username">ユーザー名</label>
-                <input type="text" id="auth-username" class="form-control" placeholder="ユーザー名" maxlength="20" autocomplete="username">
-                <label class="visually-hidden" for="auth-password">パスワード</label>
-                <input type="password" id="auth-password" class="form-control" placeholder="パスワード" autocomplete="current-password">
-                <p id="auth-error" class="auth-error" role="alert" aria-live="polite"></p>
-                <button id="auth-submit-btn" class="btn btn-primary">ログイン</button>
-                <div class="auth-divider" aria-hidden="true"><span>または</span></div>
-                <button id="github-login-btn" class="github-login-btn btn btn-outline-light" type="button">
-                    <span aria-hidden="true">⌘</span> GitHubでログイン
-                </button>
+                <input type="text" id="auth-username" placeholder="ユーザー名" maxlength="20">
+                <input type="password" id="auth-password" placeholder="パスワード">
+                <p id="auth-error" class="auth-error"></p>
+                <button id="auth-submit-btn">ログイン</button>
                 <p class="auth-toggle">
                     <span id="auth-toggle-text">アカウントがない場合は</span>
                     <a href="#" id="auth-toggle-link">新規登録</a>
@@ -43,49 +34,46 @@
             <p class="auth-guest-note">※ ログインしなくても対局できます</p>
         </div>
 
-        <div class="menu d-grid gap-2 d-sm-flex justify-content-sm-center flex-wrap">
-            <button id="new-game-btn" class="btn btn-primary">対局開始</button>
-            <button id="load-sgf-btn" class="btn btn-outline-light">棋譜読み込み</button> <input type="file" id="sgf-file-input" class="hidden"
+        <div class="menu">
+            <button id="new-game-btn">対局開始</button>
+            <button id="load-sgf-btn">棋譜読み込み</button> <input type="file" id="sgf-file-input" class="hidden"
                 accept=".sgf">
-            <button id="history-btn" class="btn btn-outline-light hidden">対戦履歴</button>
-            <button id="study-btn" class="btn btn-outline-light">手筋・格言集</button>
+            <button id="history-btn" class="hidden">対戦履歴</button>
+            <button id="study-btn">手筋・格言集</button>
         </div>
     </div>
 
     <div id="game-setup-modal" class="modal-bg hidden">
-        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="game-setup-title">
+        <div class="modal-content">
             <div class="setting-item">
-                <h2 id="game-setup-title">対局設定</h2>
-                <fieldset class="mb-3">
-                    <legend class="fs-6">対戦モード</legend>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" id="mode-pvp" name="game-mode" value="pvp">
-                        <label class="form-check-label" for="mode-pvp">人と対戦</label>
-                    </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" id="mode-pvc" name="game-mode" value="pvc" checked>
-                        <label class="form-check-label" for="mode-pvc">CPU対戦</label>
-                    </div>
-                </fieldset>
-                <div class="mb-3">
-                    <label class="form-label" for="board-size-select">盤のサイズ</label>
-                    <select id="board-size-select" class="form-select">
+                <h2>対局設定</h2>
+                <label>対戦モード:</label>
+                <div>
+                    <input type="radio" id="mode-pvp" name="game-mode" value="pvp">
+                    <label for="mode-pvp">人と対戦</label><br>
+                    <input type="radio" id="mode-pvc" name="game-mode" value="pvc" checked>
+                    <label for="mode-pvc-white">CPU対戦</label>
+                </div>
+                <div>
+                    <label for="board-size-select">盤のサイズ:</label>
+                    <select id="board-size-select">
                         <option value="19">19路盤</option>
                         <option value="13">13路盤</option>
                         <option value="9">9路盤</option>
                     </select>
                 </div>
-                <div class="form-check mb-3">
-                    <input class="form-check-input" type="checkbox" id="matta-checkbox">
-                    <label class="form-check-label" for="matta-checkbox">待ったを有効にする</label>
+
+                <div>
+                    <label for="matta-checkbox">待った:</label>
+                    <input type="checkbox" id="matta-checkbox">
                 </div>
-                <button id="start-game-btn" class="btn btn-primary">この条件で開始</button>
-                <button id="setup-cancel-btn" class="btn btn-outline-light" type="button">トップに戻る</button>
+                <button id="start-game-btn">この条件で開始</button>
+                <button id="setup-cancel-btn" type="button">トップに戻る</button>
             </div>
         </div>
     </div>
 
-    <div id="game-page" class="page container-fluid py-2 py-lg-4 hidden">
+    <div id="game-page" class="page hidden">
         <div class="game-container">
             <div class="board-area">
                 <canvas id="go-board"></canvas>
@@ -119,10 +107,10 @@
                 </div>
 
                 <div class="control-buttons">
-                    <button id="undo-btn" class="action-btn"><span class="icon">↶</span> 戻す</button>
-                    <button id="redo-btn" class="action-btn"><span class="icon">↷</span> 進む</button>
-                    <button id="pass-btn" class="action-btn"><span class="icon">✓</span> パス</button>
-                    <button id="resign-btn" class="action-btn"><span class="icon">🏳</span> 投了</button>
+                    <button id="undo-btn" class="action-btn"><span class="icon">↶</span> Undo</button>
+                    <button id="redo-btn" class="action-btn"><span class="icon">↷</span> Redo</button>
+                    <button id="pass-btn" class="action-btn"><span class="icon">✓</span> Pass</button>
+                    <button id="resign-btn" class="action-btn"><span class="icon">🏳</span> Resign</button>
                 </div>
 
                 <div id="scoring-panel" class="hidden system-panel">
@@ -156,7 +144,7 @@
         </div>
     </div>
 
-    <div id="history-page" class="page container py-3 py-md-4 hidden">
+    <div id="history-page" class="page hidden">
         <h1>対戦履歴</h1>
         <div id="history-stats" class="history-stats"></div>
         <div id="history-list" class="history-list">
@@ -165,7 +153,7 @@
         <button id="history-back-btn">トップへ戻る</button>
     </div>
 
-    <div id="study-page" class="page container py-3 py-md-4 hidden">
+    <div id="study-page" class="page hidden">
         <h1>手筋・格言集</h1>
         <p>（コンテンツは準備中です）</p>
         <button id="study-back-btn">トップへ戻る</button>
